@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+
+{% block title %}{{ task.title }} - TimeMate{% endblock %}
+{% block page_title %}{{ task.title }}{% endblock %}
+{% block page_subtitle %}Task Details{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card shadow">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6 class="m-0 font-weight-bold text-primary">Task Details</h6>
+                <div class="btn-group" role="group">
+                    <a href="{% url 'tasks:task_edit' task.id %}" class="btn btn-warning btn-sm">
+                        <i class="bi bi-pencil"></i> Edit
+                    </a>
+                    <a href="{% url 'tasks:task_delete' task.id %}" class="btn btn-danger btn-sm">
+                        <i class="bi bi-trash"></i> Delete
+                    </a>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h5 class="card-title">{{ task.title }}</h5>
+                        {% if task.description %}
+                        <p class="card-text">{{ task.description }}</p>
+                        {% endif %}
+                        
+                        <div class="mt-3">
+                            <strong>Date:</strong> {{ task.date|date:"F d, Y" }}<br>
+                            <strong>Time:</strong> {{ task.start_time|time:"H:i" }} - {{ task.end_time|time:"H:i" }}<br>
+                            <strong>Duration:</strong> {{ task.duration }}<br>
+                            <strong>Priority:</strong> 
+                            <span class="badge bg-{{ task.priority }}">{{ task.get_priority_display }}</span><br>
+                            <strong>Status:</strong> 
+                            <span class="badge bg-{{ task.status }}">{{ task.get_status_display }}</span>
+                            {% if task.is_overdue %}
+                            <span class="badge bg-danger">Overdue</span>
+                            {% endif %}
+                        </div>
+                        
+                        {% if task.completed_at %}
+                        <div class="mt-3">
+                            <strong>Completed:</strong> {{ task.completed_at|date:"F d, Y H:i" }}
+                        </div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <h6 class="card-title">Quick Actions</h6>
+                                {% if task.status != 'completed' %}
+                                <form method="post" class="mb-2">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="complete">
+                                    <button type="submit" class="btn btn-success btn-sm w-100">
+                                        <i class="bi bi-check-circle"></i> Mark as Complete
+                                    </button>
+                                </form>
+                                {% endif %}
+                                
+                                <a href="{% url 'tasks:reminder_manage' task.id %}" class="btn btn-info btn-sm w-100 mb-2">
+                                    <i class="bi bi-bell"></i> Manage Reminders
+                                </a>
+                                
+                                <a href="{% url 'tasks:task_edit' task.id %}" class="btn btn-warning btn-sm w-100 mb-2">
+                                    <i class="bi bi-pencil"></i> Edit Task
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Reminders Section -->
+        <div class="card shadow mt-4">
+            <div class="card-header">
+                <h6 class="m-0 font-weight-bold text-primary">Reminders</h6>
+            </div>
+            <div class="card-body">
+                {% if task.reminders.all %}
+                <div class="list-group list-group-flush">
+                    {% for reminder in task.reminders.all %}
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>{{ reminder.get_reminder_time_display }}</strong>
+                            {% if reminder.sent %}
+                            <span class="badge bg-success ms-2">Sent</span>
+                            {% else %}
+                            <span class="badge bg-warning ms-2">Pending</span>
+                            {% endif %}
+                        </div>
+                        <small class="text-muted">
+                            {% if reminder.sent_at %}
+                            Sent: {{ reminder.sent_at|date:"M d, H:i" }}
+                            {% endif %}
+                        </small>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted text-center mb-0">No reminders set for this task.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4">
+        <!-- Task Statistics -->
+        <div class="card shadow mb-4">
+            <div class="card-header">
+                <h6 class="m-0 font-weight-bold text-primary">Task Statistics</h6>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-6">
+                        <div class="border-end">
+                            <h4 class="text-primary">{{ task.duration }}</h4>
+                            <small class="text-muted">Duration</small>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <h4 class="text-{{ task.priority }}">
+                            {% if task.is_overdue %}Overdue{% else %}On Time{% endif %}
+                        </h4>
+                        <small class="text-muted">Status</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Related Tasks -->
+        <div class="card shadow">
+            <div class="card-header">
+                <h6 class="m-0 font-weight-bold text-primary">Related Tasks</h6>
+            </div>
+            <div class="card-body">
+                {% if related_tasks %}
+                <div class="list-group list-group-flush">
+                    {% for related_task in related_tasks %}
+                    <a href="{% url 'tasks:task_detail' related_task.id %}" class="list-group-item list-group-item-action">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h6 class="mb-1">{{ related_task.title }}</h6>
+                            <small class="text-muted">{{ related_task.date|date:"M d" }}</small>
+                        </div>
+                        <small class="text-muted">
+                            {{ related_task.start_time|time:"H:i" }} - {{ related_task.end_time|time:"H:i" }}
+                        </small>
+                    </a>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted text-center mb-0">No related tasks found.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.bg-pending { background-color: #ffc107 !important; }
+.bg-in_progress { background-color: #17a2b8 !important; }
+.bg-completed { background-color: #28a745 !important; }
+.bg-cancelled { background-color: #6c757d !important; }
+.bg-low { background-color: #28a745 !important; }
+.bg-medium { background-color: #ffc107 !important; }
+.bg-high { background-color: #dc3545 !important; }
+.bg-urgent { background-color: #6f42c1 !important; }
+</style>
+{% endblock %}

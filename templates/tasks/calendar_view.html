@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+
+{% block title %}Calendar - TimeMate{% endblock %}
+{% block page_title %}Calendar{% endblock %}
+{% block page_subtitle %}View your schedule in a weekly calendar format{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card shadow">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6 class="m-0 font-weight-bold text-primary">Weekly Calendar</h6>
+                <div class="btn-group" role="group">
+                    <a href="{% url 'tasks:task_create' %}" class="btn btn-primary btn-sm">
+                        <i class="bi bi-plus-circle"></i> New Task
+                    </a>
+                    <a href="{% url 'tasks:quick_task_create' %}" class="btn btn-outline-primary btn-sm">
+                        <i class="bi bi-lightning"></i> Quick Task
+                    </a>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-bordered">
+                        <thead>
+                            <tr>
+                                <th style="width: 100px;">Time</th>
+                                {% for day in week_days %}
+                                <th class="text-center">
+                                    <div>{{ day.date|date:"D" }}</div>
+                                    <small class="text-muted">{{ day.date|date:"M d" }}</small>
+                                </th>
+                                {% endfor %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for hour in hours %}
+                            <tr>
+                                <td class="text-muted text-center" style="vertical-align: middle;">
+                                    <small>{{ hour|time:"H:i" }}</small>
+                                </td>
+                                {% for day in week_days %}
+                                <td class="calendar-cell" style="height: 60px; position: relative;">
+                                    {% for task in day.tasks %}
+                                        {% if task.start_time.hour == hour.hour %}
+                                        <div class="task-event priority-{{ task.priority }} {% if task.status == 'completed' %}completed{% endif %}" 
+                                             style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; 
+                                                    background-color: {% if task.priority == 'high' %}#dc3545{% elif task.priority == 'medium' %}#ffc107{% elif task.priority == 'low' %}#28a745{% else %}#6f42c1{% endif %};
+                                                    color: white; padding: 2px; font-size: 0.8em; border-radius: 3px; z-index: 1;">
+                                            <strong>{{ task.title }}</strong><br>
+                                            <small>{{ task.start_time|time:"H:i" }} - {{ task.end_time|time:"H:i" }}</small>
+                                        </div>
+                                        {% endif %}
+                                    {% endfor %}
+                                </td>
+                                {% endfor %}
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Free Time Slots -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card shadow">
+            <div class="card-header">
+                <h6 class="m-0 font-weight-bold text-primary">Free Time Slots</h6>
+            </div>
+            <div class="card-body">
+                {% if free_time_slots %}
+                <div class="row">
+                    {% for day, slots in free_time_slots.items %}
+                    <div class="col-md-6 col-lg-4 mb-3">
+                        <div class="card">
+                            <div class="card-header">
+                                <h6 class="mb-0">{{ day|date:"l, M d" }}</h6>
+                            </div>
+                            <div class="card-body">
+                                {% if slots %}
+                                <div class="list-group list-group-flush">
+                                    {% for slot in slots %}
+                                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                                        <span>{{ slot.start|time:"H:i" }} - {{ slot.end|time:"H:i" }}</span>
+                                        <span class="badge bg-success">{{ slot.duration }}</span>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                                {% else %}
+                                <p class="text-muted text-center mb-0">No free time available</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted text-center">No free time slots to display.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.calendar-cell {
+    border: 1px solid #dee2e6;
+    min-height: 60px;
+    position: relative;
+}
+
+.task-event {
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.task-event:hover {
+    transform: scale(1.02);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+}
+
+.task-event.completed {
+    opacity: 0.6;
+}
+
+.priority-high { border-left: 4px solid #dc3545; }
+.priority-medium { border-left: 4px solid #ffc107; }
+.priority-low { border-left: 4px solid #28a745; }
+.priority-urgent { border-left: 4px solid #6f42c1; }
+</style>
+
+{% block extra_js %}
+<script>
+// Make task events clickable
+document.querySelectorAll('.task-event').forEach(function(event) {
+    event.addEventListener('click', function() {
+        // Extract task ID from data attribute or URL
+        const taskId = this.getAttribute('data-task-id');
+        if (taskId) {
+            window.location.href = '/tasks/' + taskId + '/';
+        }
+    });
+});
+</script>
+{% endblock %}
+{% endblock %}

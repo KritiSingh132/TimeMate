@@ -1,0 +1,253 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - TimeMate{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block page_subtitle %}Welcome back, {{ user.first_name|default:user.username }}! Here's your overview for today.{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Statistics Cards -->
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-primary shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                            Total Tasks
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">{{ total_tasks }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="bi bi-list-task fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-success shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                            Completed Tasks
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">{{ completed_tasks }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="bi bi-check-circle fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-warning shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                            Pending Tasks
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">{{ pending_tasks }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="bi bi-clock fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-info shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                            Completion Rate
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">{{ completion_rate }}%</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="bi bi-graph-up fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Today's Tasks -->
+    <div class="col-lg-8 mb-4">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                <h6 class="m-0 font-weight-bold text-primary">Today's Tasks</h6>
+                <a href="{% url 'tasks:task_create' %}" class="btn btn-sm btn-primary">
+                    <i class="bi bi-plus"></i> Add Task
+                </a>
+            </div>
+            <div class="card-body">
+                {% if today_tasks %}
+                    <div class="list-group list-group-flush">
+                        {% for task in today_tasks %}
+                        <div class="list-group-item d-flex justify-content-between align-items-center task-card {% if task.status == 'completed' %}status-completed{% endif %} {% if task.is_overdue %}status-overdue{% endif %} priority-{{ task.priority }}">
+                            <div class="flex-grow-1">
+                                <h6 class="mb-1">{{ task.title }}</h6>
+                                <small class="text-muted">
+                                    <i class="bi bi-clock"></i> {{ task.start_time|time:"H:i" }} - {{ task.end_time|time:"H:i" }}
+                                    <span class="badge bg-{{ task.priority }} ms-2">{{ task.get_priority_display }}</span>
+                                    {% if task.is_overdue %}
+                                    <span class="badge bg-danger ms-2">Overdue</span>
+                                    {% endif %}
+                                </small>
+                            </div>
+                            <div class="btn-group" role="group">
+                                <a href="{% url 'tasks:task_detail' task.id %}" class="btn btn-sm btn-outline-primary">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                {% if task.status != 'completed' %}
+                                <form method="post" action="{% url 'tasks:task_detail' task.id %}" style="display: inline;">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="complete">
+                                    <button type="submit" class="btn btn-sm btn-outline-success">
+                                        <i class="bi bi-check"></i>
+                                    </button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="text-center py-4">
+                        <i class="bi bi-calendar-check fa-3x text-muted mb-3"></i>
+                        <h5 class="text-muted">No tasks scheduled for today</h5>
+                        <p class="text-muted">Great job! You're all caught up.</p>
+                        <a href="{% url 'tasks:task_create' %}" class="btn btn-primary">
+                            <i class="bi bi-plus-circle"></i> Add Your First Task
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions & Upcoming -->
+    <div class="col-lg-4 mb-4">
+        <!-- Quick Actions -->
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Quick Actions</h6>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{% url 'tasks:quick_task_create' %}" class="btn btn-primary">
+                        <i class="bi bi-lightning"></i> Quick Task
+                    </a>
+                    <a href="{% url 'tasks:calendar_view' %}" class="btn btn-outline-primary">
+                        <i class="bi bi-calendar3"></i> View Calendar
+                    </a>
+                    <a href="{% url 'dashboard:analytics' %}" class="btn btn-outline-info">
+                        <i class="bi bi-graph-up"></i> View Analytics
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Upcoming Tasks -->
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Upcoming Tasks</h6>
+            </div>
+            <div class="card-body">
+                {% if upcoming_tasks %}
+                    <div class="list-group list-group-flush">
+                        {% for task in upcoming_tasks %}
+                        <div class="list-group-item px-0 py-2">
+                            <div class="d-flex w-100 justify-content-between">
+                                <h6 class="mb-1">{{ task.title }}</h6>
+                                <small class="text-muted">{{ task.date|date:"M d" }}</small>
+                            </div>
+                            <small class="text-muted">
+                                <i class="bi bi-clock"></i> {{ task.start_time|time:"H:i" }}
+                                <span class="badge bg-{{ task.priority }} ms-2">{{ task.get_priority_display }}</span>
+                            </small>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="text-muted text-center mb-0">No upcoming tasks</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Overdue Tasks -->
+        {% if overdue_tasks %}
+        <div class="card shadow border-danger">
+            <div class="card-header py-3 bg-danger text-white">
+                <h6 class="m-0 font-weight-bold">Overdue Tasks</h6>
+            </div>
+            <div class="card-body">
+                <div class="list-group list-group-flush">
+                    {% for task in overdue_tasks %}
+                    <div class="list-group-item px-0 py-2">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h6 class="mb-1">{{ task.title }}</h6>
+                            <small class="text-danger">{{ task.date|date:"M d" }}</small>
+                        </div>
+                        <small class="text-muted">
+                            <i class="bi bi-clock"></i> {{ task.start_time|time:"H:i" }}
+                        </small>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Weekly Progress -->
+<div class="row">
+    <div class="col-12">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Weekly Progress</h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    {% for day in weekly_completed %}
+                    <div class="col text-center">
+                        <div class="progress mb-2" style="height: 100px;">
+                            <div class="progress-bar bg-success" role="progressbar" 
+                                 style="width: {% if day.count > 0 %}{{ day.count|floatformat:0 }}{% else %}0{% endif %}%; 
+                                        height: 100%; display: flex; align-items: end; justify-content: center; color: white; font-weight: bold;">
+                                {{ day.count }}
+                            </div>
+                        </div>
+                        <small class="text-muted">{{ day.day }}</small>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.border-left-primary { border-left: 4px solid #4e73df !important; }
+.border-left-success { border-left: 4px solid #1cc88a !important; }
+.border-left-warning { border-left: 4px solid #f6c23e !important; }
+.border-left-info { border-left: 4px solid #36b9cc !important; }
+.text-gray-800 { color: #5a5c69 !important; }
+.text-gray-300 { color: #dddfeb !important; }
+.bg-low { background-color: #28a745 !important; }
+.bg-medium { background-color: #ffc107 !important; }
+.bg-high { background-color: #dc3545 !important; }
+.bg-urgent { background-color: #6f42c1 !important; }
+</style>
+{% endblock %}

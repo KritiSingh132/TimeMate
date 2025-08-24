@@ -1,0 +1,148 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+
+{% block title %}Quick Create Task - TimeMate{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h1 class="h3 mb-0">
+                    <i class="bi bi-lightning-charge text-warning"></i>
+                    Quick Create Task
+                </h1>
+                <a href="{% url 'tasks:task_list' %}" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left"></i> Back to Tasks
+                </a>
+            </div>
+            
+            <div class="row justify-content-center">
+                <div class="col-md-8 col-lg-6">
+                    <div class="card shadow-sm">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="card-title mb-0">
+                                <i class="bi bi-plus-circle"></i>
+                                Create Quick Task
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <form method="post" class="needs-validation" novalidate>
+                                {% csrf_token %}
+                                
+                                <div class="row">
+                                    <div class="col-12 mb-3">
+                                        {{ form.title|as_crispy_field }}
+                                    </div>
+                                </div>
+                                
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        {{ form.date|as_crispy_field }}
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        {{ form.start_time|as_crispy_field }}
+                                    </div>
+                                </div>
+                                
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        {{ form.duration|as_crispy_field }}
+                                        <small class="form-text text-muted">
+                                            <i class="bi bi-info-circle"></i>
+                                            Duration in minutes (15-480)
+                                        </small>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        {{ form.priority|as_crispy_field }}
+                                    </div>
+                                </div>
+                                
+                                <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                                    <a href="{% url 'tasks:task_list' %}" class="btn btn-outline-secondary me-md-2">
+                                        <i class="bi bi-x-circle"></i> Cancel
+                                    </a>
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="bi bi-check-circle"></i> Create Task
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                    
+                    <!-- Quick Tips -->
+                    <div class="card mt-4 border-info">
+                        <div class="card-header bg-info text-white">
+                            <h6 class="card-title mb-0">
+                                <i class="bi bi-lightbulb"></i>
+                                Quick Task Tips
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            <ul class="list-unstyled mb-0">
+                                <li class="mb-2">
+                                    <i class="bi bi-check2 text-success"></i>
+                                    <strong>Quick Entry:</strong> Just fill in the essential details
+                                </li>
+                                <li class="mb-2">
+                                    <i class="bi bi-clock text-primary"></i>
+                                    <strong>Duration:</strong> Set how long the task will take
+                                </li>
+                                <li class="mb-2">
+                                    <i class="bi bi-calendar text-warning"></i>
+                                    <strong>Date & Time:</strong> Schedule for today or any future date
+                                </li>
+                                <li>
+                                    <i class="bi bi-flag text-danger"></i>
+                                    <strong>Priority:</strong> Mark importance to help with planning
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Auto-calculate end time when start time or duration changes
+document.addEventListener('DOMContentLoaded', function() {
+    const startTimeInput = document.getElementById('id_start_time');
+    const durationInput = document.getElementById('id_duration');
+    
+    function updateEndTime() {
+        const startTime = startTimeInput.value;
+        const duration = parseInt(durationInput.value) || 0;
+        
+        if (startTime && duration) {
+            const [hours, minutes] = startTime.split(':').map(Number);
+            const startMinutes = hours * 60 + minutes;
+            const endMinutes = startMinutes + duration;
+            
+            if (endMinutes <= 24 * 60) {
+                const endHours = Math.floor(endMinutes / 60);
+                const endMins = endMinutes % 60;
+                const endTime = `${endHours.toString().padStart(2, '0')}:${endMins.toString().padStart(2, '0')}`;
+                
+                // Show calculated end time
+                let endTimeDisplay = document.getElementById('end-time-display');
+                if (!endTimeDisplay) {
+                    endTimeDisplay = document.createElement('small');
+                    endTimeDisplay.id = 'end-time-display';
+                    endTimeDisplay.className = 'form-text text-success';
+                    durationInput.parentNode.appendChild(endTimeDisplay);
+                }
+                endTimeDisplay.innerHTML = `<i class="bi bi-clock"></i> End time: ${endTime}`;
+            }
+        }
+    }
+    
+    startTimeInput.addEventListener('change', updateEndTime);
+    durationInput.addEventListener('input', updateEndTime);
+    
+    // Initialize on page load
+    updateEndTime();
+});
+</script>
+{% endblock %}
