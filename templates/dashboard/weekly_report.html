@@ -1,0 +1,315 @@
+{% extends 'base.html' %}
+
+{% block title %}Weekly Report - TimeMate{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h1 class="h3 mb-0">
+                    <i class="bi bi-calendar-week text-primary"></i>
+                    Weekly Report
+                </h1>
+                <div>
+                    <a href="{% url 'dashboard:home' %}" class="btn btn-outline-secondary me-2">
+                        <i class="bi bi-arrow-left"></i> Back to Dashboard
+                    </a>
+                    <button onclick="window.print()" class="btn btn-primary">
+                        <i class="bi bi-printer"></i> Print Report
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Week Summary Cards -->
+            <div class="row mb-4">
+                <div class="col-md-3 mb-3">
+                    <div class="card bg-primary text-white">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <h6 class="card-title">Total Tasks</h6>
+                                    <h3 class="mb-0">{{ weekly_stats.total_tasks }}</h3>
+                                </div>
+                                <div class="align-self-center">
+                                    <i class="bi bi-list-task" style="font-size: 2rem;"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-3 mb-3">
+                    <div class="card bg-success text-white">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <h6 class="card-title">Completed</h6>
+                                    <h3 class="mb-0">{{ weekly_stats.completed_tasks }}</h3>
+                                </div>
+                                <div class="align-self-center">
+                                    <i class="bi bi-check-circle" style="font-size: 2rem;"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-3 mb-3">
+                    <div class="card bg-warning text-white">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <h6 class="card-title">Pending</h6>
+                                    <h3 class="mb-0">{{ weekly_stats.pending_tasks }}</h3>
+                                </div>
+                                <div class="align-self-center">
+                                    <i class="bi bi-clock" style="font-size: 2rem;"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-3 mb-3">
+                    <div class="card bg-info text-white">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <h6 class="card-title">Completion Rate</h6>
+                                    <h3 class="mb-0">{{ weekly_stats.completion_rate }}%</h3>
+                                </div>
+                                <div class="align-self-center">
+                                    <i class="bi bi-graph-up" style="font-size: 2rem;"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row">
+                <!-- Daily Breakdown -->
+                <div class="col-md-8 mb-4">
+                    <div class="card shadow-sm">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="card-title mb-0">
+                                <i class="bi bi-calendar-day"></i>
+                                Daily Task Breakdown
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>Day</th>
+                                            <th>Total Tasks</th>
+                                            <th>Completed</th>
+                                            <th>Pending</th>
+                                            <th>Progress</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for day_data in daily_breakdown %}
+                                        <tr>
+                                            <td>
+                                                <strong>{{ day_data.day_name }}</strong><br>
+                                                <small class="text-muted">{{ day_data.date|date:"M d" }}</small>
+                                            </td>
+                                            <td>{{ day_data.total_tasks }}</td>
+                                            <td>
+                                                <span class="badge bg-success">{{ day_data.completed_tasks }}</span>
+                                            </td>
+                                            <td>
+                                                <span class="badge bg-warning">{{ day_data.pending_tasks }}</span>
+                                            </td>
+                                            <td>
+                                                <div class="progress" style="height: 20px;">
+                                                    <div class="progress-bar bg-success" 
+                                                         style="width: {{ day_data.completion_rate }}%">
+                                                        {{ day_data.completion_rate }}%
+                                                    </div>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Priority Distribution -->
+                <div class="col-md-4 mb-4">
+                    <div class="card shadow-sm">
+                        <div class="card-header bg-warning text-white">
+                            <h5 class="card-title mb-0">
+                                <i class="bi bi-flag"></i>
+                                Priority Distribution
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            {% for priority_data in priority_distribution %}
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <div>
+                                    <span class="badge bg-{{ priority_data.color }} me-2">{{ priority_data.priority }}</span>
+                                    <span>{{ priority_data.count }} tasks</span>
+                                </div>
+                                <div class="text-muted">{{ priority_data.percentage }}%</div>
+                            </div>
+                            <div class="progress mb-3" style="height: 8px;">
+                                <div class="progress-bar bg-{{ priority_data.color }}" 
+                                     style="width: {{ priority_data.percentage }}%"></div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Weekly Tasks List -->
+            <div class="row">
+                <div class="col-12">
+                    <div class="card shadow-sm">
+                        <div class="card-header bg-info text-white">
+                            <h5 class="card-title mb-0">
+                                <i class="bi bi-list-ul"></i>
+                                This Week's Tasks
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            {% if weekly_tasks %}
+                                <div class="table-responsive">
+                                    <table class="table table-hover">
+                                        <thead>
+                                            <tr>
+                                                <th>Task</th>
+                                                <th>Date</th>
+                                                <th>Time</th>
+                                                <th>Priority</th>
+                                                <th>Status</th>
+                                                <th>Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% for task in weekly_tasks %}
+                                            <tr>
+                                                <td>
+                                                    <strong>{{ task.title }}</strong>
+                                                    {% if task.description %}
+                                                        <br><small class="text-muted">{{ task.description|truncatewords:10 }}</small>
+                                                    {% endif %}
+                                                </td>
+                                                <td>{{ task.date|date:"M d, Y" }}</td>
+                                                <td>{{ task.start_time|time:"g:i A" }} - {{ task.end_time|time:"g:i A" }}</td>
+                                                <td>
+                                                    <span class="badge bg-{{ task.get_priority_color }}">{{ task.get_priority_display }}</span>
+                                                </td>
+                                                <td>
+                                                    <span class="badge bg-{{ task.get_status_color }}">{{ task.get_status_display }}</span>
+                                                </td>
+                                                <td>
+                                                    <a href="{% url 'tasks:task_detail' task.id %}" class="btn btn-sm btn-outline-primary">
+                                                        <i class="bi bi-eye"></i> View
+                                                    </a>
+                                                </td>
+                                            </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            {% else %}
+                                <div class="text-center py-4">
+                                    <i class="bi bi-calendar-x text-muted" style="font-size: 3rem;"></i>
+                                    <h6 class="text-muted mt-2">No tasks this week</h6>
+                                    <p class="text-muted">Start planning your week by creating some tasks!</p>
+                                    <a href="{% url 'tasks:task_create' %}" class="btn btn-primary">
+                                        <i class="bi bi-plus-circle"></i> Create Task
+                                    </a>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Productivity Insights -->
+            <div class="row mt-4">
+                <div class="col-12">
+                    <div class="card border-info">
+                        <div class="card-header bg-info text-white">
+                            <h6 class="card-title mb-0">
+                                <i class="bi bi-lightbulb"></i>
+                                Weekly Insights
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <h6>Productivity Highlights</h6>
+                                    <ul class="list-unstyled">
+                                        {% if weekly_stats.completion_rate >= 80 %}
+                                            <li class="mb-2">
+                                                <i class="bi bi-star-fill text-warning"></i>
+                                                <strong>Excellent week!</strong> You completed {{ weekly_stats.completion_rate }}% of your tasks.
+                                            </li>
+                                        {% elif weekly_stats.completion_rate >= 60 %}
+                                            <li class="mb-2">
+                                                <i class="bi bi-star text-warning"></i>
+                                                <strong>Good progress!</strong> You completed {{ weekly_stats.completion_rate }}% of your tasks.
+                                            </li>
+                                        {% else %}
+                                            <li class="mb-2">
+                                                <i class="bi bi-arrow-up text-primary"></i>
+                                                <strong>Room for improvement.</strong> Focus on completing more tasks next week.
+                                            </li>
+                                        {% endif %}
+                                        
+                                        {% if weekly_stats.most_productive_day %}
+                                            <li class="mb-2">
+                                                <i class="bi bi-calendar-check text-success"></i>
+                                                <strong>Most productive day:</strong> {{ weekly_stats.most_productive_day }}
+                                            </li>
+                                        {% endif %}
+                                    </ul>
+                                </div>
+                                <div class="col-md-6">
+                                    <h6>Next Week Goals</h6>
+                                    <ul class="list-unstyled">
+                                        <li class="mb-2">
+                                            <i class="bi bi-target text-primary"></i>
+                                            <strong>Target:</strong> Aim for {{ weekly_stats.next_week_target }}% completion rate
+                                        </li>
+                                        <li class="mb-2">
+                                            <i class="bi bi-clock text-warning"></i>
+                                            <strong>Focus:</strong> Complete {{ weekly_stats.pending_tasks }} pending tasks
+                                        </li>
+                                        <li class="mb-2">
+                                            <i class="bi bi-calendar-plus text-info"></i>
+                                            <strong>Plan:</strong> Schedule tasks for better time management
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+@media print {
+    .btn, .navbar, .sidebar {
+        display: none !important;
+    }
+    .card {
+        border: 1px solid #ddd !important;
+        box-shadow: none !important;
+    }
+}
+</style>
+{% endblock %}

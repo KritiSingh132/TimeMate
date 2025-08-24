@@ -1,0 +1,408 @@
+{% extends 'base.html' %}
+
+{% block title %}Free Time Analysis - TimeMate{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h1 class="h3 mb-0">
+                    <i class="bi bi-clock-history text-success"></i>
+                    Free Time Analysis
+                </h1>
+                <div>
+                    <a href="{% url 'dashboard:home' %}" class="btn btn-outline-secondary me-2">
+                        <i class="bi bi-arrow-left"></i> Back to Dashboard
+                    </a>
+                    <button onclick="refreshAnalysis()" class="btn btn-primary">
+                        <i class="bi bi-arrow-clockwise"></i> Refresh
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Date Selector -->
+            <div class="row mb-4">
+                <div class="col-md-6">
+                    <div class="card shadow-sm">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="card-title mb-0">
+                                <i class="bi bi-calendar-date"></i>
+                                Select Date for Analysis
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <form method="get" class="row g-3">
+                                <div class="col-md-8">
+                                    <input type="date" name="date" value="{{ selected_date|date:'Y-m-d' }}" 
+                                           class="form-control" onchange="this.form.submit()">
+                                </div>
+                                <div class="col-md-4">
+                                    <button type="submit" class="btn btn-primary w-100">
+                                        <i class="bi bi-search"></i> Analyze
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-6">
+                    <div class="card shadow-sm">
+                        <div class="card-header bg-info text-white">
+                            <h5 class="card-title mb-0">
+                                <i class="bi bi-info-circle"></i>
+                                Quick Navigation
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="btn-group w-100" role="group">
+                                <button type="button" class="btn btn-outline-primary" onclick="setDate('{{ today|date:'Y-m-d' }}')">
+                                    Today
+                                </button>
+                                <button type="button" class="btn btn-outline-primary" onclick="setDate('{{ tomorrow|date:'Y-m-d' }}')">
+                                    Tomorrow
+                                </button>
+                                <button type="button" class="btn btn-outline-primary" onclick="setDate('{{ next_week|date:'Y-m-d' }}')">
+                                    Next Week
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Summary Cards -->
+            <div class="row mb-4">
+                <div class="col-md-3 mb-3">
+                    <div class="card bg-success text-white">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <h6 class="card-title">Total Free Time</h6>
+                                    <h3 class="mb-0">{{ free_time_stats.total_free_hours }}h</h3>
+                                </div>
+                                <div class="align-self-center">
+                                    <i class="bi bi-clock" style="font-size: 2rem;"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-3 mb-3">
+                    <div class="card bg-primary text-white">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <h6 class="card-title">Scheduled Tasks</h6>
+                                    <h3 class="mb-0">{{ free_time_stats.scheduled_tasks }}</h3>
+                                </div>
+                                <div class="align-self-center">
+                                    <i class="bi bi-list-task" style="font-size: 2rem;"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-3 mb-3">
+                    <div class="card bg-warning text-white">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <h6 class="card-title">Free Time Slots</h6>
+                                    <h3 class="mb-0">{{ free_time_stats.free_slots_count }}</h3>
+                                </div>
+                                <div class="align-self-center">
+                                    <i class="bi bi-calendar-check" style="font-size: 2rem;"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-3 mb-3">
+                    <div class="card bg-info text-white">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <h6 class="card-title">Productivity Score</h6>
+                                    <h3 class="mb-0">{{ free_time_stats.productivity_score }}%</h3>
+                                </div>
+                                <div class="align-self-center">
+                                    <i class="bi bi-graph-up" style="font-size: 2rem;"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row">
+                <!-- Free Time Slots -->
+                <div class="col-md-8 mb-4">
+                    <div class="card shadow-sm">
+                        <div class="card-header bg-success text-white">
+                            <h5 class="card-title mb-0">
+                                <i class="bi bi-calendar-range"></i>
+                                Available Time Slots
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            {% if free_time_slots %}
+                                <div class="table-responsive">
+                                    <table class="table table-hover">
+                                        <thead>
+                                            <tr>
+                                                <th>Time Slot</th>
+                                                <th>Duration</th>
+                                                <th>Type</th>
+                                                <th>Suggestions</th>
+                                                <th>Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% for slot in free_time_slots %}
+                                            <tr>
+                                                <td>
+                                                    <strong>{{ slot.start }} - {{ slot.end }}</strong><br>
+                                                    <small class="text-muted">{{ slot.date|date:"l, M d" }}</small>
+                                                </td>
+                                                <td>
+                                                    <span class="badge bg-primary">{{ slot.duration }}</span>
+                                                </td>
+                                                <td>
+                                                    {% if slot.duration_minutes >= 120 %}
+                                                        <span class="badge bg-success">Long Session</span>
+                                                    {% elif slot.duration_minutes >= 60 %}
+                                                        <span class="badge bg-warning">Medium Session</span>
+                                                    {% else %}
+                                                        <span class="badge bg-info">Short Session</span>
+                                                    {% endif %}
+                                                </td>
+                                                <td>
+                                                    {% if slot.duration_minutes >= 120 %}
+                                                        <small>Perfect for deep work, meetings, or complex tasks</small>
+                                                    {% elif slot.duration_minutes >= 60 %}
+                                                        <small>Good for focused work or medium tasks</small>
+                                                    {% else %}
+                                                        <small>Quick tasks, emails, or short breaks</small>
+                                                    {% endif %}
+                                                </td>
+                                                <td>
+                                                    <button class="btn btn-sm btn-outline-primary" 
+                                                            onclick="quickCreateTask('{{ slot.start }}', '{{ slot.end }}', '{{ slot.date|date:'Y-m-d' }}')">
+                                                        <i class="bi bi-plus-circle"></i> Add Task
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            {% else %}
+                                <div class="text-center py-4">
+                                    <i class="bi bi-calendar-x text-muted" style="font-size: 3rem;"></i>
+                                    <h6 class="text-muted mt-2">No free time available</h6>
+                                    <p class="text-muted">Your day is fully scheduled. Consider rescheduling some tasks to create free time.</p>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Productivity Insights -->
+                <div class="col-md-4 mb-4">
+                    <div class="card shadow-sm">
+                        <div class="card-header bg-info text-white">
+                            <h5 class="card-title mb-0">
+                                <i class="bi bi-lightbulb"></i>
+                                Productivity Insights
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="mb-4">
+                                <h6>Time Distribution</h6>
+                                <div class="progress mb-2" style="height: 20px;">
+                                    <div class="progress-bar bg-primary" style="width: {{ free_time_stats.scheduled_percentage }}%">
+                                        Scheduled ({{ free_time_stats.scheduled_percentage }}%)
+                                    </div>
+                                </div>
+                                <div class="progress" style="height: 20px;">
+                                    <div class="progress-bar bg-success" style="width: {{ free_time_stats.free_percentage }}%">
+                                        Free Time ({{ free_time_stats.free_percentage }}%)
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-4">
+                                <h6>Recommendations</h6>
+                                <ul class="list-unstyled">
+                                    {% if free_time_stats.free_percentage >= 50 %}
+                                        <li class="mb-2">
+                                            <i class="bi bi-plus-circle text-success"></i>
+                                            <strong>High availability:</strong> Consider adding more tasks
+                                        </li>
+                                    {% elif free_time_stats.free_percentage >= 25 %}
+                                        <li class="mb-2">
+                                            <i class="bi bi-check-circle text-warning"></i>
+                                            <strong>Balanced schedule:</strong> Good mix of work and free time
+                                        </li>
+                                    {% else %}
+                                        <li class="mb-2">
+                                            <i class="bi bi-exclamation-triangle text-danger"></i>
+                                            <strong>Busy schedule:</strong> Consider reducing workload
+                                        </li>
+                                    {% endif %}
+                                    
+                                    {% if free_time_stats.longest_free_slot %}
+                                        <li class="mb-2">
+                                            <i class="bi bi-clock text-primary"></i>
+                                            <strong>Longest free slot:</strong> {{ free_time_stats.longest_free_slot }}
+                                        </li>
+                                    {% endif %}
+                                </ul>
+                            </div>
+                            
+                            <div>
+                                <h6>Quick Actions</h6>
+                                <div class="d-grid gap-2">
+                                    <a href="{% url 'tasks:task_create' %}" class="btn btn-outline-primary btn-sm">
+                                        <i class="bi bi-plus-circle"></i> Create New Task
+                                    </a>
+                                    <a href="{% url 'tasks:quick_task_create' %}" class="btn btn-outline-success btn-sm">
+                                        <i class="bi bi-lightning"></i> Quick Task
+                                    </a>
+                                    <a href="{% url 'tasks:calendar_view' %}" class="btn btn-outline-info btn-sm">
+                                        <i class="bi bi-calendar"></i> View Calendar
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Time Block Visualization -->
+            <div class="row">
+                <div class="col-12">
+                    <div class="card shadow-sm">
+                        <div class="card-header bg-warning text-white">
+                            <h5 class="card-title mb-0">
+                                <i class="bi bi-bar-chart"></i>
+                                Daily Schedule Visualization
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="timeline-container">
+                                {% for hour in "012345678901234567890123"|make_list %}
+                                    {% with hour_num=forloop.counter0 %}
+                                    <div class="timeline-hour">
+                                        <div class="hour-label">{{ hour_num|add:"0"|stringformat:"02d" }}:00</div>
+                                        <div class="hour-blocks">
+                                            {% for slot in free_time_slots %}
+                                                {% if slot.start_hour == hour_num %}
+                                                    <div class="time-block free-time" 
+                                                         style="width: {{ slot.duration_percentage }}%;"
+                                                         title="{{ slot.start }} - {{ slot.end }} ({{ slot.duration }})">
+                                                        <small>Free</small>
+                                                    </div>
+                                                {% endif %}
+                                            {% endfor %}
+                                            
+                                            {% for task in scheduled_tasks %}
+                                                {% if task.start_hour == hour_num %}
+                                                    <div class="time-block scheduled-task" 
+                                                         style="width: {{ task.duration_percentage }}%;"
+                                                         title="{{ task.title }} ({{ task.start_time }} - {{ task.end_time }})">
+                                                        <small>{{ task.title|truncatechars:15 }}</small>
+                                                    </div>
+                                                {% endif %}
+                                            {% endfor %}
+                                        </div>
+                                    </div>
+                                    {% endwith %}
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.timeline-container {
+    max-height: 400px;
+    overflow-y: auto;
+}
+
+.timeline-hour {
+    display: flex;
+    align-items: center;
+    margin-bottom: 5px;
+    border-bottom: 1px solid #eee;
+    padding-bottom: 5px;
+}
+
+.hour-label {
+    width: 60px;
+    font-size: 0.8rem;
+    color: #666;
+    text-align: right;
+    padding-right: 10px;
+}
+
+.hour-blocks {
+    flex: 1;
+    display: flex;
+    gap: 2px;
+    height: 30px;
+}
+
+.time-block {
+    height: 100%;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.7rem;
+    color: white;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.time-block:hover {
+    transform: scale(1.05);
+    z-index: 10;
+}
+
+.free-time {
+    background-color: #28a745;
+}
+
+.scheduled-task {
+    background-color: #007bff;
+}
+</style>
+
+<script>
+function setDate(dateStr) {
+    const dateInput = document.querySelector('input[name="date"]');
+    dateInput.value = dateStr;
+    dateInput.form.submit();
+}
+
+function refreshAnalysis() {
+    location.reload();
+}
+
+function quickCreateTask(startTime, endTime, date) {
+    const url = `{% url 'tasks:quick_task_create' %}?start_time=${startTime}&end_time=${endTime}&date=${date}`;
+    window.open(url, '_blank');
+}
+</script>
+{% endblock %}
